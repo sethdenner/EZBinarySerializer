@@ -27,14 +27,16 @@ namespace EZBinarySerializer {
             { "global::TestNamespace.Library", global::TestNamespace.Library.ToBinary },
             { "global::TestNamespace.Subject", global::TestNamespace.Subject.ToBinary },
             { "global::TestNamespace.Student", global::TestNamespace.Student.ToBinary },
-            { "global::TestNamespace.Teacher", global::TestNamespace.Teacher.ToBinary }
+            { "global::TestNamespace.Teacher", global::TestNamespace.Teacher.ToBinary },
+            { "global::TestNamespace.SourceGeneratedNamePerson", global::TestNamespace.SourceGeneratedNamePerson.ToBinary }
         };
         public static Dictionary<string, DeserializerDelegate> DeserializerMethodsByTypeName = new() {
             { "global::TestNamespace.DictionaryBook", global::TestNamespace.DictionaryBook.FromBinary },
             { "global::TestNamespace.Library", global::TestNamespace.Library.FromBinary },
             { "global::TestNamespace.Subject", global::TestNamespace.Subject.FromBinary },
             { "global::TestNamespace.Student", global::TestNamespace.Student.FromBinary },
-            { "global::TestNamespace.Teacher", global::TestNamespace.Teacher.FromBinary }
+            { "global::TestNamespace.Teacher", global::TestNamespace.Teacher.FromBinary },
+            { "global::TestNamespace.SourceGeneratedNamePerson", global::TestNamespace.SourceGeneratedNamePerson.FromBinary }
         };
     }
 }
