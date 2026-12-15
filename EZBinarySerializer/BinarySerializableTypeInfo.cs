@@ -26,7 +26,7 @@ namespace EZBinarySerializer {
         public readonly List<string> TypeParameterNames;
         public readonly string TypeParameterConstraintString;
         public readonly List<BinarySerializableTypeInfo> TypeArguments;
-        public readonly List<BinarySerializableMemberInfo> SerializableMemberInfo;
+        public readonly Dictionary<string, BinarySerializableMemberInfo> SerializableMemberInfo;
         public readonly bool IsAbstract;
         public readonly BinarySerializableTypeInfo? AbstractParentTypeInfo;
         public readonly BinarySerializableTypeInfo? EnumUnderlyingType;
@@ -228,75 +228,80 @@ namespace EZBinarySerializer {
             }
         }
 
-        private static List<BinarySerializableMemberInfo> GetInheritedSerializableMemberInfo(INamedTypeSymbol parentTypeSymbol) {
-            List<BinarySerializableMemberInfo> memberInfo = [];
-            if (parentTypeSymbol.BaseType is INamedTypeSymbol baseType) {
-                memberInfo.AddRange(GetInheritedSerializableMemberInfo(baseType));
+        private static Dictionary<string, BinarySerializableMemberInfo> GetInheritedSerializableMemberInfo(INamedTypeSymbol typeSymbol) {
+            Dictionary<string, BinarySerializableMemberInfo> memberInfo = [];
+            if (typeSymbol.BaseType is INamedTypeSymbol baseType) {
+                memberInfo.Union(GetInheritedSerializableMemberInfo(baseType));
 
-                var members = parentTypeSymbol.GetMembers();
-                foreach (var memberSymbol in members) {
-                    if (memberSymbol is IPropertySymbol propertySymbol) {
-                        if (
-                            propertySymbol.IsWriteOnly ||
-                            propertySymbol.IsStatic ||
-                            propertySymbol.DeclaredAccessibility != Accessibility.Public ||
-                            propertySymbol.IsOverride ||
-                            null == propertySymbol.SetMethod
-                        ) {
-                            continue;
-                        }
+            }
 
-                        if (propertySymbol.GetAttributes().Any(
-                            (att) =>
-                                att.AttributeClass is INamedTypeSymbol attributeSymbol && (
-                                    attributeSymbol.Name.Equals("BinarySerializerIgnore") ||
-                                    attributeSymbol.Name.Equals("BinarySerializerIgnoreAttribute")
-                                )
+            foreach (var interfaceSymbol in typeSymbol.AllInterfaces) {
+                memberInfo.Union(GetInheritedSerializableMemberInfo(interfaceSymbol));
+            }
+
+            var members = typeSymbol.GetMembers();
+            foreach (var memberSymbol in members) {
+                if (memberSymbol is IPropertySymbol propertySymbol) {
+                    if (
+                        propertySymbol.IsWriteOnly ||
+                        propertySymbol.IsStatic ||
+                        propertySymbol.DeclaredAccessibility != Accessibility.Public ||
+                        propertySymbol.IsOverride ||
+                        null == propertySymbol.SetMethod
+                    ) {
+                        continue;
+                    }
+
+                    if (propertySymbol.GetAttributes().Any(
+                        (att) =>
+                            att.AttributeClass is INamedTypeSymbol attributeSymbol && (
+                                attributeSymbol.Name.Equals("BinarySerializerIgnore") ||
+                                attributeSymbol.Name.Equals("BinarySerializerIgnoreAttribute")
                             )
-                        ) {
-                            continue;
-                        }
+                        )
+                    ) {
+                        continue;
+                    }
 
-                        if (propertySymbol.Type is INamedTypeSymbol propertyTypeSymbol) {
-                            memberInfo.Add(new(
-                                propertySymbol.Name,
-                                new(propertyTypeSymbol)
-                            ));
-                        } else if (propertySymbol.Type is IArrayTypeSymbol arraySymbol) {
-                            memberInfo.Add(new(
-                                propertySymbol.Name,
-                                new(arraySymbol)
-                            ));
-                        }
-                    } else if (memberSymbol is IFieldSymbol fieldSymbol) {
-                        if (
-                            fieldSymbol.DeclaredAccessibility != Accessibility.Public ||
-                            fieldSymbol.IsStatic
-                        ) {
-                            continue;
-                        }
+                    if (propertySymbol.Type is INamedTypeSymbol propertyTypeSymbol) {
+                        memberInfo[propertySymbol.Name] = new(
+                            propertySymbol.Name,
+                            new(propertyTypeSymbol)
+                        );
+                    } else if (propertySymbol.Type is IArrayTypeSymbol arraySymbol) {
+                        memberInfo[propertySymbol.Name] = new(
+                            propertySymbol.Name,
+                            new(arraySymbol)
+                        );
+                    }
+                } else if (memberSymbol is IFieldSymbol fieldSymbol) {
+                    if (
+                        fieldSymbol.DeclaredAccessibility != Accessibility.Public ||
+                        fieldSymbol.IsStatic
+                    ) {
+                        continue;
+                    }
 
-                        if (fieldSymbol.GetAttributes().Any(
-                            (att) =>
-                                att.AttributeClass is INamedTypeSymbol attributeSymbol && (
-                                    attributeSymbol.Name.Equals("BinarySerializerIgnore") ||
-                                    attributeSymbol.Name.Equals("BinarySerializerIgnoreAttribute")
-                                )
-                        )) {
-                            continue;
-                        }
+                    if (fieldSymbol.GetAttributes().Any(
+                        (att) =>
+                            att.AttributeClass is INamedTypeSymbol attributeSymbol && (
+                                attributeSymbol.Name.Equals("BinarySerializerIgnore") ||
+                                attributeSymbol.Name.Equals("BinarySerializerIgnoreAttribute")
+                            )
+                    )) {
+                        continue;
+                    }
 
-                        if (fieldSymbol.Type is INamedTypeSymbol fieldTypeSymbol) {
-                            memberInfo.Add(new(
-                                fieldSymbol.Name,
-                                new(fieldTypeSymbol)
-                            ));
-                        } else if (fieldSymbol.Type is IArrayTypeSymbol arraySymbol) {
-                            memberInfo.Add(new(
-                                fieldSymbol.Name,
-                                new(arraySymbol)
-                            ));
-                        }
+                    if (fieldSymbol.Type is INamedTypeSymbol fieldTypeSymbol) {
+                        memberInfo[fieldSymbol.Name] = new(
+                            fieldSymbol.Name,
+                            new(fieldTypeSymbol)
+                        );
+                    } else if (fieldSymbol.Type is IArrayTypeSymbol arraySymbol) {
+                        memberInfo[fieldSymbol.Name] = new(
+                            fieldSymbol.Name,
+                            new(arraySymbol)
+                        );
                     }
                 }
             }
@@ -304,8 +309,8 @@ namespace EZBinarySerializer {
             return memberInfo;
         }
 
-        private static List<BinarySerializableMemberInfo> GetSerializableMemberInfo(INamedTypeSymbol typeSymbol) {
-            List<BinarySerializableMemberInfo> result = [];
+        private static Dictionary<string, BinarySerializableMemberInfo> GetSerializableMemberInfo(INamedTypeSymbol typeSymbol) {
+            Dictionary<string, BinarySerializableMemberInfo> result = [];
 
             if (!typeSymbol.GetAttributes().Any(
                 (att) =>
