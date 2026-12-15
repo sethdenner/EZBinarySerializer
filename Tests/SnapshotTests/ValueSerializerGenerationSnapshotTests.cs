@@ -68,6 +68,10 @@ namespace TestNamespace {
         public Subject SubjectTaught = new Subject();
         public List<Student> Students = [];
     }
+
+    [BinarySerializable]
+    public partial class SourceGeneratedNamePerson : IPerson {
+    }
 }
 ";
  

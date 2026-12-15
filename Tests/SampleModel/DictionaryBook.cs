@@ -30,25 +30,21 @@ namespace SampleModel {
         }
 
         public override bool Equals(Book? other) {
-            if (
-                other is not DictionaryBook otherBook ||
-                otherBook.Text != Text ||
-                otherBook.Title != Title ||
-                otherBook.PercentageRead != PercentageRead
-            ) {
+            if (base.Equals(other)) {
+                if (other is DictionaryBook otherBook) {
+                    foreach (var item in otherBook.DefinitionsByWordName) {
+                        if (!DefinitionsByWordName.TryGetValue(item.Key, out string? definition)) {
+                            return false;
+                        }
+
+                        if (definition != item.Value) {
+                            return false;
+                        }
+                    }
+                }
+            } else {
                 return false;
             }
-
-            foreach (var item in otherBook.DefinitionsByWordName) {
-                if (!DefinitionsByWordName.TryGetValue(item.Key, out string? definition)) {
-                    return false;
-                }
-
-                if (definition != item.Value) {
-                    return false;
-                }
-            }
-
             return true;
         }
 

@@ -54,6 +54,12 @@ namespace SampleModel {
             );
         }
 
-        public abstract bool Equals(Book? other);
+        public virtual bool Equals(Book? other) {
+            return other is not null &&
+                other.Title == Title &&
+                other.Genere == Genere &&
+                other.Text == Text &&
+                other.PercentageRead == PercentageRead;
+        }
     }
 }

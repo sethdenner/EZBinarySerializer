@@ -158,7 +158,7 @@ namespace EZBinarySerializer.ValueSerializers {{
                 info.Value.TypeParameterConstraintString
             );
             for (int i = 0; i < info.Value.SerializableMemberInfo.Count; ++i) {
-                var memberInfo = info.Value.SerializableMemberInfo[i];
+                var memberInfo = info.Value.SerializableMemberInfo.Values.ElementAt(i);
                 if (null != memberInfo.MemberTypeInfo.EnumUnderlyingType) {
                     builder.AppendFormat(@"
             cursor += {2}.FromBinary(
@@ -190,7 +190,7 @@ namespace EZBinarySerializer.ValueSerializers {{
             value = new() {"
             );
             for (int i = 0; i < info.Value.SerializableMemberInfo.Count; ++i) {
-                var memberInfo = info.Value.SerializableMemberInfo[i];
+                var memberInfo = info.Value.SerializableMemberInfo.Values.ElementAt(i);
                 builder.AppendFormat(@"
                 {0} = __ez__{1},",
                     memberInfo.MemberName,
@@ -210,7 +210,7 @@ namespace EZBinarySerializer.ValueSerializers {{
                 info.Value.GetFullyQualifiedTypeName(),
                 info.Value.GetTypeParameterString()
             );
-            foreach (var propertyInfo in info.Value.SerializableMemberInfo) {
+            foreach (var propertyInfo in info.Value.SerializableMemberInfo.Values) {
                 if (null != propertyInfo.MemberTypeInfo.EnumUnderlyingType) {
                     builder.AppendFormat(@"
             bytesList.Add({0}.ToBinary(
