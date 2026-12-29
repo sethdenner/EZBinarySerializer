@@ -38,5 +38,15 @@ namespace EZBinarySerializer {
             { "global::TestNamespace.Teacher", global::TestNamespace.Teacher.FromBinary },
             { "global::TestNamespace.SourceGeneratedNamePerson", global::TestNamespace.SourceGeneratedNamePerson.FromBinary }
         };
+
+        public static int FromBinary(Span<byte> data, out IBinarySerializable serializable) {
+            var typeName = IBinarySerializable.PeekTypeName(data);
+            return DeserializerMethodsByTypeName[typeName](data, out serializable);
+        }
+
+        public static Memory<byte> ToBinary(IBinarySerializable serializable) {
+            return SerializerMethodsByTypeName[serializable.FullyQualifiedTypeName](serializable);
+        }
+
     }
 }

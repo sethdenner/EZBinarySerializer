@@ -427,8 +427,38 @@ namespace EZBinarySerializer {{
                 builder.Remove(builder.Length - 1, 1);
             }
             builder.Append(@"
-        };"
+        };
+
+        public static int FromBinary(Span<byte> data, out IBinarySerializable serializable) {
+            var typeName = IBinarySerializable.PeekTypeName(data);
+            return DeserializerMethodsByTypeName[typeName](data, out serializable);
+        }
+
+        public static Memory<byte> ToBinary(IBinarySerializable serializable) {
+            return SerializerMethodsByTypeName[serializable.FullyQualifiedTypeName](serializable);
+        }
+"
             );
+            foreach (var type in info.Types) {
+                if (
+                   type is not { } ||
+                   type.IsAbstract ||
+                   type.TypeParameterNames.Count > 0
+                ) {
+                    continue;
+                }
+
+                builder.Append($@"
+        public static int FromBinary(Span<byte> data, out {type.GetFullyQualifiedTypeName()} serializable) {{
+            return ValueSerializers.{type.GetValueSerializerName()}.FromBinary(data, out serializable);
+        }}
+
+        public static Memory<byte> ToBinary({type.GetFullyQualifiedTypeName()} serializable) {{
+            return ValueSerializers.{type.GetValueSerializerName()}.ToBinary(serializable);
+        }}
+"
+            );
+            }
             builder.Append(@"
     }
 }
